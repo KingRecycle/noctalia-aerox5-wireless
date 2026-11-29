@@ -99,13 +99,10 @@ On its first run the plugin reads the v4 plugin's `settings.json` from `~/.confi
 ## Development
 
 ```sh
-luau tests/run.luau                       # unit tests for lib/
-luau-analyze lib/*.luau tests/*.luau      # type check
-noctalia plugins lint .                   # manifest and settings check
-PYTHONDONTWRITEBYTECODE=1 python3 -c "import doctest,importlib.machinery as m,importlib.util as u; l=m.SourceFileLoader('r','bin/aerox5-battery'); s=u.spec_from_loader('r',l); mod=u.module_from_spec(s); l.exec_module(mod); print(doctest.testmod(mod))"
+tests/check.sh    # unit tests, type check, manifest lint and the reader's doctests
 ```
 
-`lib/` holds the logic the tests cover: battery parsing, the settings model with its rivalcfg arguments, and the queue that sends one change at a time. `service.luau`, `bar.luau` and `panel.luau` connect it to Noctalia.
+`lib/` holds the logic the tests cover: battery parsing, the settings model with its rivalcfg arguments, the queue that sends one change at a time, and the panel's pending values for each field. `service.luau`, `bar.luau` and `panel.luau` connect it to Noctalia.
 
 ## Compatibility
 
