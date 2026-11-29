@@ -79,44 +79,6 @@ After a `git pull` or a branch switch, turn the plugin off and on with `noctalia
 
 This plugin was 100% generated using Claude Code. I personally had no desire to learn a plugin system for a one-off plugin, so I let AI do it for me. I respect the opinion of those who would rather not use AI-generated code, so I'm disclosing this upfront so you can make your own informed choice to use the plugin or not.
 
-## How AI was used
-
-Tools: Claude (Claude Code). From 2026-10-31 on, commits Claude wrote carry a `Co-Authored-By: Claude` line, so `git log` shows which ones.
-
-Roughly how much of the code AI wrote: **all**
-
-**Code**
-- [x] Wrote new features
-- [x] Wrote tests
-- [ ] Found bugs or issues for me to look into
-- [x] Fixed bugs
-- [x] Refactored existing code
-- [x] Reviewed code before merge
-- [ ] Autocomplete only
-
-**Design and planning**
-- [x] Chose the architecture or tech stack
-- [x] Turned my ideas into written specs and plans
-- [x] Made product or UX decisions
-- [x] Drew UI mockups
-
-**Writing**
-- [x] Drafted the README and docs
-- [x] Wrote commit messages and PR descriptions
-- [x] Wrote text users see in the app
-
-**Assets**
-- [ ] Made images, icons, or art
-- [ ] Made audio or voice
-
-**In the app itself**
-- [ ] The app sends your data to an AI model while it runs
-
-**My part**
-- [x] I made the product and design decisions
-- [x] I tested the app myself
-- [ ] I reviewed every AI change before it merged
-
 ## License
 
 MIT
