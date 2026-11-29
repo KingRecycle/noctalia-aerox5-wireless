@@ -63,7 +63,6 @@ Open them with the gear button in the panel.
   - It saves the settings it applied to `mouse.json` in Noctalia's plugin data folder.
   - On first run it reads the old v4 plugin's `settings.json` from `~/.config/noctalia/plugins/aerox5-wireless/`, if that file exists, and copies your settings. It sends nothing to the mouse.
   - It makes no network requests.
-- For Noctalia v4, use the `v1-qml` tag of [the plugin's GitHub repo](https://github.com/KingRecycle/noctalia-aerox5-wireless).
 
 ## Development
 
