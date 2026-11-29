@@ -5,7 +5,7 @@
 -- every 10 s while the mouse is asleep. Never polls with rivalcfg, whose
 -- libusb backend rebinds the dongle and makes games stutter.
 -- Settings: pluginDataDir()/mouse.json holds the last values applied. The
--- first run imports the QML plugin's settings.json, applying nothing.
+-- first run starts from defaults.
 -- State: aerox5.battery = Battery + checked_at (ms), aerox5.settings =
 -- Settings, aerox5.busy = true while rivalcfg runs, aerox5.applied =
 -- { key, value, ok, n } after each change finishes or is refused.
@@ -16,8 +16,6 @@ local battery = require("./lib/battery.luau")
 local mouse = require("./lib/mouse.luau")
 local queue = require("./lib/queue.luau")
 
-local PLUGIN_ID = "kingrecycle/aerox5-wireless"
-local LEGACY_SETTINGS = "~/.config/noctalia/plugins/aerox5-wireless/settings.json"
 local POLL_TIMEOUT_MS = 5000
 local RIVALCFG_TIMEOUT_MS = 10000
 
@@ -63,50 +61,15 @@ local function saveSettings()
   end
 end
 
-local function tomlString(s)
-  return '"' .. s:gsub("\\", "\\\\"):gsub('"', '\\"') .. '"'
-end
-
--- Copies the QML plugin's poll interval and rivalcfg path to this plugin's settings page.
-local function importPluginSettings(extras)
-  local values = {}
-  if extras.poll_interval then
-    values.poll_interval = tostring(extras.poll_interval)
-  end
-  if extras.rivalcfg_path then
-    values.rivalcfg_path = tomlString(extras.rivalcfg_path)
-  end
-  for key, value in values do
-    noctalia.runAsync({
-      "noctalia", "msg", "config-set",
-      `plugin_settings."{PLUGIN_ID}".{key}`, value,
-    }, function(result)
-      if result.exitCode ~= 0 then
-        noctalia.log(`config-set {key} failed: {result.stderr or result.stdout or ""}`)
-      end
-    end)
-  end
-end
-
 local function loadSettings()
   local path = dataPath()
   local raw = path and noctalia.readFile(path)
   if raw then
-    -- mouse.json exists, so the legacy import already ran once.
     local decoded = noctalia.json.decode(raw)
     settings = if type(decoded) == "table" then mouse.fromStored(decoded) else mouse.defaults()
     return
   end
-
-  local legacyRaw = noctalia.readFile(noctalia.expandPath(LEGACY_SETTINGS))
-  local legacy = legacyRaw and noctalia.json.decode(legacyRaw)
-  if type(legacy) == "table" then
-    local s, extras = mouse.fromLegacy(legacy)
-    settings = s
-    importPluginSettings(extras)
-  else
-    settings = mouse.defaults()
-  end
+  settings = mouse.defaults()
   saveSettings()
 end
 

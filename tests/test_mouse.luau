@@ -19,12 +19,6 @@ local function with(overrides: { [string]: any })
 	return s
 end
 
-function T.test_legacy_empty()
-	local s, extras = mouse.fromLegacy({})
-	A.eq(s, mouse.defaults())
-	A.eq(extras, {})
-end
-
 function T.test_color_choice_off()
 	A.eq({ mouse.colorChoice("off", true, {}) }, { "off" })
 end
@@ -121,45 +115,6 @@ function T.test_unknown_key()
 	A.eq(err, "invalid")
 end
 
-function T.test_legacy_import()
-	local s, extras = mouse.fromLegacy({
-		sensitivity = "800, 1600, 3200",
-		fixedDpi = "2400",
-		pollingRate = "1000",
-		sleepTimer = 15,
-		dimTimer = 30,
-		reactiveColor = "off",
-		defaultLighting = "reactive",
-		rainbowEffect = false,
-		pollInterval = 60,
-		rivalcfgPath = "/home/x/rivalcfg",
-	})
-	A.eq(s.presets, "800, 1600, 3200")
-	A.eq(s.fixed_dpi, "2400")
-	A.eq(s.polling_rate, "1000")
-	A.eq(s.sleep_timer, 15)
-	A.eq(s.dim_timer, 30)
-	A.eq(s.lighting, "zones")
-	A.eq(s.reactive, false)
-	A.eq(s.reactive_color, "")
-	A.eq(extras, { poll_interval = 60, rivalcfg_path = "/home/x/rivalcfg" })
-end
-
-function T.test_legacy_lighting_modes()
-	A.eq(mouse.fromLegacy({ defaultLighting = "off" }).lighting, "off")
-	A.eq(mouse.fromLegacy({ rainbowEffect = true }).lighting, "rainbow")
-	local s = mouse.fromLegacy({ reactiveColor = "red", defaultLighting = "reactive" })
-	A.eq(s.reactive, true)
-	A.eq(s.reactive_color, "red")
-end
-
-function T.test_legacy_bad_values_fall_back()
-	local s = mouse.fromLegacy({ sleepTimer = 99, pollingRate = "7" })
-	local d = mouse.defaults()
-	A.eq(s.sleep_timer, d.sleep_timer)
-	A.eq(s.polling_rate, d.polling_rate)
-end
-
 function T.test_stored_round_trip()
 	local s = with({ fixed_dpi = "2400", presets = "800, 1600, 3200", top_color = "#00ff00", lighting = "zones", reactive = true, reactive_color = "#b0c6ff", sleep_timer = 15 })
 	A.eq(mouse.fromStored(s), s)
@@ -192,17 +147,12 @@ function T.test_stored_untouched_defaults_are_rainbow()
 	-- rivalcfg's factory state: startup rainbow, no colors ever set.
 	A.eq(mouse.fromStored({ default_lighting = "rainbow", rainbow = false }).lighting, "rainbow")
 	A.eq(mouse.fromStored({ default_lighting = "reactive-rainbow", rainbow = false }).lighting, "rainbow")
-	A.eq(mouse.fromLegacy({ defaultLighting = "rainbow", rainbowEffect = false }).lighting, "rainbow")
 	-- A zone color set means the zones were showing.
 	A.eq(mouse.fromStored({ default_lighting = "rainbow", rainbow = false, top_color = "red" }).lighting, "zones")
 end
 
-function T.test_legacy_off_with_reactive_is_reactive_only()
-	-- The QML plugin sent "-a <color> -d off", which flashes on clicks.
-	local s = mouse.fromLegacy({ defaultLighting = "off", reactiveColor = "red" })
-	A.eq(s.lighting, "reactive")
-	A.eq(s.reactive_color, "red")
-	-- The interim plugin sent "-a off" with off, so stored off stays off.
+function T.test_stored_off_stays_off()
+	-- The first Luau build sent "-a off" with startup lighting off.
 	A.eq(mouse.fromStored({ default_lighting = "off", reactive_color = "red" }).lighting, "off")
 end
 

@@ -61,7 +61,6 @@ Open them with the gear button in the panel.
   - It runs `python3` with the bundled `bin/aerox5-battery` for each battery check, and every 10 seconds while the mouse is asleep or unplugged.
   - It runs `rivalcfg` once for each setting you change.
   - It saves the settings it applied to `mouse.json` in Noctalia's plugin data folder.
-  - On first run it reads the old v4 plugin's `settings.json` from `~/.config/noctalia/plugins/aerox5-wireless/`, if that file exists, and copies your settings. It sends nothing to the mouse.
   - It makes no network requests.
 
 ## Development
