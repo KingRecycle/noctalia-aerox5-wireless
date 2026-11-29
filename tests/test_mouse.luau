@@ -272,4 +272,16 @@ function T.test_no_mutation()
 	A.eq(s, before)
 end
 
+-- Translation keys must be one lowercase segment for the community store.
+function T.test_every_preset_has_a_store_safe_key()
+	local seen = {}
+	for _, p in mouse.PRESETS do
+		local key = mouse.PRESET_KEYS[p]
+		A.eq(type(key), "string")
+		A.eq(string.match(key, "^[a-z0-9-][a-z0-9_-]*$") ~= nil, true)
+		A.eq(seen[key], nil)
+		seen[key] = true
+	end
+end
+
 return T
