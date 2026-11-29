@@ -191,81 +191,6 @@ local function fixedArg(dpi: string): string
 	return table.concat({ dpi, dpi, dpi, dpi, dpi }, ", ")
 end
 
--- Maps the old fields (rivalcfg's startup lighting, the rainbow effect flag
--- and a reactive color that could be "off") to a mode and the reactive
--- on/off. The rainbow flag held what the LEDs showed, so it wins.
--- zonesSet: a zone color was ever applied. Without one, the mouse still runs
--- rivalcfg's factory rainbow unless startup lighting was off or reactive.
--- legacy: the QML plugin sent "-d off" with the reactive color, which flashes
--- on clicks. The interim Luau build sent "-a off" with off.
-local function fromOldLighting(
-	defaultLighting: any,
-	rainbow: any,
-	reactiveColor: any,
-	zonesSet: boolean,
-	legacy: boolean
-): (string?, boolean, string)
-	local c = M.normalizeColor(reactiveColor, true)
-	local hasFlash = c ~= nil and c ~= "off"
-	local lighting: string? = nil
-	if defaultLighting == "off" then
-		lighting = if legacy and hasFlash then "reactive" else "off"
-	elseif rainbow == true then
-		lighting = "rainbow"
-	elseif not zonesSet and (defaultLighting == "rainbow" or defaultLighting == "reactive-rainbow") then
-		lighting = "rainbow"
-	elseif defaultLighting ~= nil or rainbow ~= nil then
-		lighting = "zones"
-	end
-	if not hasFlash then
-		return lighting, false, ""
-	end
-	return lighting, true, c :: string
-end
-
-local function anyZoneSet(s: Settings): boolean
-	return s.top_color ~= "" or s.middle_color ~= "" or s.bottom_color ~= ""
-end
-
--- Reads the QML plugin's settings.json table. Values that don't validate fall
--- back to defaults. Returns the settings and the plugin-level values to carry.
-function M.fromLegacy(t: { [string]: any }): (Settings, { poll_interval: number?, rivalcfg_path: string? })
-	local s = M.defaults()
-	if oneOf(M.PRESETS, t.sensitivity) then
-		s.presets = t.sensitivity
-	end
-	if oneOf(M.FIXED_DPI, t.fixedDpi) then
-		s.fixed_dpi = t.fixedDpi
-	end
-	if oneOf(M.POLLING, t.pollingRate) then
-		s.polling_rate = t.pollingRate
-	end
-	if intIn(t.sleepTimer, 0, M.SLEEP_MAX) then
-		s.sleep_timer = t.sleepTimer
-	end
-	if intIn(t.dimTimer, 0, M.DIM_MAX) then
-		s.dim_timer = t.dimTimer
-	end
-	for _, zone in ZONES do
-		local legacyKey = string.gsub(zone, "_color", "Color")
-		local c = M.normalizeColor(t[legacyKey], false)
-		if c then
-			(s :: any)[zone] = c
-		end
-	end
-	local lighting, reactive, reactiveColor = fromOldLighting(t.defaultLighting, t.rainbowEffect, t.reactiveColor, anyZoneSet(s), true)
-	s.lighting, s.reactive, s.reactive_color = lighting or s.lighting, reactive, reactiveColor
-
-	local extras: { poll_interval: number?, rivalcfg_path: string? } = {}
-	if intIn(t.pollInterval, 30, 300) then
-		extras.poll_interval = t.pollInterval
-	end
-	if type(t.rivalcfgPath) == "string" and t.rivalcfgPath ~= "" then
-		extras.rivalcfg_path = t.rivalcfgPath
-	end
-	return s, extras
-end
-
 -- Which dropdown entry a color value matches: "off", a preset index, an
 -- index into themeHexes (the palette colors, lowercase #rrggbb), or "custom".
 -- Presets win over an equal theme color.
@@ -315,12 +240,9 @@ function M.fromStored(t: { [string]: any }): Settings
 	end
 	if oneOf(M.LIGHTING, t.lighting) then
 		s.lighting = t.lighting
-		s.reactive = t.reactive == true
-		s.reactive_color = M.normalizeColor(t.reactive_color, false) or ""
-	else
-		local lighting, reactive, reactiveColor = fromOldLighting(t.default_lighting, t.rainbow, t.reactive_color, anyZoneSet(s), false)
-		s.lighting, s.reactive, s.reactive_color = lighting or s.lighting, reactive, reactiveColor
 	end
+	s.reactive = t.reactive == true
+	s.reactive_color = M.normalizeColor(t.reactive_color, false) or ""
 	return s
 end
 

@@ -19,12 +19,6 @@ local function with(overrides: { [string]: any })
 	return s
 end
 
-function T.test_legacy_empty()
-	local s, extras = mouse.fromLegacy({})
-	A.eq(s, mouse.defaults())
-	A.eq(extras, {})
-end
-
 function T.test_color_choice_off()
 	A.eq({ mouse.colorChoice("off", true, {}) }, { "off" })
 end
@@ -40,7 +34,7 @@ function T.test_color_choice_preset_name()
 end
 
 function T.test_color_choice_theme()
-	A.eq({ mouse.colorChoice("#e0bbdd", false, { "#b0c6ff", "#c0c6dc", "#e0bbdd" }) }, { "theme", 3 })
+	A.eq({ mouse.colorChoice("#669933", false, { "#336699", "#996633", "#669933" }) }, { "theme", 3 })
 end
 
 function T.test_color_choice_preset_before_theme()
@@ -48,7 +42,7 @@ function T.test_color_choice_preset_before_theme()
 end
 
 function T.test_color_choice_custom()
-	A.eq({ mouse.colorChoice("#123456", false, { "#b0c6ff" }) }, { "custom" })
+	A.eq({ mouse.colorChoice("#123456", false, { "#3366cc" }) }, { "custom" })
 	A.eq({ mouse.colorChoice("", false, {}) }, { "custom" })
 	A.eq({ mouse.colorChoice("off", false, {}) }, { "custom" })
 end
@@ -121,47 +115,8 @@ function T.test_unknown_key()
 	A.eq(err, "invalid")
 end
 
-function T.test_legacy_import()
-	local s, extras = mouse.fromLegacy({
-		sensitivity = "800, 1600, 3200",
-		fixedDpi = "2400",
-		pollingRate = "1000",
-		sleepTimer = 15,
-		dimTimer = 30,
-		reactiveColor = "off",
-		defaultLighting = "reactive",
-		rainbowEffect = false,
-		pollInterval = 60,
-		rivalcfgPath = "/home/x/rivalcfg",
-	})
-	A.eq(s.presets, "800, 1600, 3200")
-	A.eq(s.fixed_dpi, "2400")
-	A.eq(s.polling_rate, "1000")
-	A.eq(s.sleep_timer, 15)
-	A.eq(s.dim_timer, 30)
-	A.eq(s.lighting, "zones")
-	A.eq(s.reactive, false)
-	A.eq(s.reactive_color, "")
-	A.eq(extras, { poll_interval = 60, rivalcfg_path = "/home/x/rivalcfg" })
-end
-
-function T.test_legacy_lighting_modes()
-	A.eq(mouse.fromLegacy({ defaultLighting = "off" }).lighting, "off")
-	A.eq(mouse.fromLegacy({ rainbowEffect = true }).lighting, "rainbow")
-	local s = mouse.fromLegacy({ reactiveColor = "red", defaultLighting = "reactive" })
-	A.eq(s.reactive, true)
-	A.eq(s.reactive_color, "red")
-end
-
-function T.test_legacy_bad_values_fall_back()
-	local s = mouse.fromLegacy({ sleepTimer = 99, pollingRate = "7" })
-	local d = mouse.defaults()
-	A.eq(s.sleep_timer, d.sleep_timer)
-	A.eq(s.polling_rate, d.polling_rate)
-end
-
 function T.test_stored_round_trip()
-	local s = with({ fixed_dpi = "2400", presets = "800, 1600, 3200", top_color = "#00ff00", lighting = "zones", reactive = true, reactive_color = "#b0c6ff", sleep_timer = 15 })
+	local s = with({ fixed_dpi = "2400", presets = "800, 1600, 3200", top_color = "#00ff00", lighting = "zones", reactive = true, reactive_color = "#3366cc", sleep_timer = 15 })
 	A.eq(mouse.fromStored(s), s)
 end
 
@@ -176,38 +131,17 @@ function T.test_stored_bad_fields_fall_back()
 	A.eq(s.reactive, d.reactive)
 end
 
--- mouse.json written before the lighting mode existed: the live state was
--- the rainbow effect flag plus the reactive color.
-function T.test_stored_old_lighting_fields()
-	local s = mouse.fromStored({ default_lighting = "rainbow", rainbow = false, reactive_color = "#b0c6ff", top_color = "red" })
-	A.eq(s.lighting, "zones")
-	A.eq(s.reactive, true)
-	A.eq(s.reactive_color, "#b0c6ff")
-	A.eq(mouse.fromStored({ default_lighting = "off", reactive_color = "#b0c6ff" }).lighting, "off")
-	A.eq(mouse.fromStored({ default_lighting = "reactive", rainbow = true }).lighting, "rainbow")
-	A.eq(mouse.fromStored({ reactive_color = "off" }).reactive, false)
-end
-
-function T.test_stored_untouched_defaults_are_rainbow()
-	-- rivalcfg's factory state: startup rainbow, no colors ever set.
-	A.eq(mouse.fromStored({ default_lighting = "rainbow", rainbow = false }).lighting, "rainbow")
-	A.eq(mouse.fromStored({ default_lighting = "reactive-rainbow", rainbow = false }).lighting, "rainbow")
-	A.eq(mouse.fromLegacy({ defaultLighting = "rainbow", rainbowEffect = false }).lighting, "rainbow")
-	-- A zone color set means the zones were showing.
-	A.eq(mouse.fromStored({ default_lighting = "rainbow", rainbow = false, top_color = "red" }).lighting, "zones")
-end
-
-function T.test_legacy_off_with_reactive_is_reactive_only()
-	-- The QML plugin sent "-a <color> -d off", which flashes on clicks.
-	local s = mouse.fromLegacy({ defaultLighting = "off", reactiveColor = "red" })
-	A.eq(s.lighting, "reactive")
-	A.eq(s.reactive_color, "red")
-	-- The interim plugin sent "-a off" with off, so stored off stays off.
-	A.eq(mouse.fromStored({ default_lighting = "off", reactive_color = "red" }).lighting, "off")
+function T.test_stored_without_lighting_uses_defaults()
+	-- Fields this version doesn't know are ignored, not converted.
+	local s = mouse.fromStored({ default_lighting = "off", rainbow = true, reactive_color = "#3366cc" })
+	local d = mouse.defaults()
+	A.eq(s.lighting, d.lighting)
+	A.eq(s.reactive, d.reactive)
+	A.eq(s.reactive_color, "#3366cc")
 end
 
 local function lit(overrides: { [string]: any }?)
-	local s = with({ top_color = "red", middle_color = "lime", bottom_color = "blue", reactive_color = "#b0c6ff", lighting = "zones", reactive = true })
+	local s = with({ top_color = "red", middle_color = "lime", bottom_color = "blue", reactive_color = "#3366cc", lighting = "zones", reactive = true })
 	for k, v in overrides or {} do
 		s[k] = v
 	end
@@ -229,7 +163,7 @@ end
 function T.test_mode_zones_with_reactive()
 	local _, args = mouse.change(lit({ lighting = "off" }), "lighting", "zones")
 	A.eq(args, {
-		"-d", "reactive", "-a", "#b0c6ff",
+		"-d", "reactive", "-a", "#3366cc",
 		"--top-color", "red", "--middle-color", "lime", "--bottom-color", "blue",
 	})
 end
@@ -252,14 +186,14 @@ function T.test_mode_zones_empty_colors_use_defaults()
 end
 
 function T.test_mode_rainbow()
-	A.eq(select(2, mouse.change(lit(), "lighting", "rainbow")), { "-d", "reactive-rainbow", "-a", "#b0c6ff", "-e" })
+	A.eq(select(2, mouse.change(lit(), "lighting", "rainbow")), { "-d", "reactive-rainbow", "-a", "#3366cc", "-e" })
 	A.eq(select(2, mouse.change(lit({ reactive = false }), "lighting", "rainbow")), { "-d", "rainbow", "-a", "off", "-e" })
 end
 
 function T.test_mode_reactive_only()
 	local new, args = mouse.change(lit({ reactive = false }), "lighting", "reactive")
 	A.eq(args, {
-		"-d", "off", "-a", "#b0c6ff",
+		"-d", "off", "-a", "#3366cc",
 		"--top-color", "#000000", "--middle-color", "#000000", "--bottom-color", "#000000",
 	})
 	A.eq(new and new.lighting, "reactive")
@@ -287,7 +221,7 @@ function T.test_reactive_toggle()
 	local new, args = mouse.change(lit(), "reactive", false)
 	A.eq(args, { "-d", "reactive", "-a", "off" })
 	A.eq(new and new.reactive, false)
-	A.eq(select(2, mouse.change(lit({ reactive = false, lighting = "rainbow" }), "reactive", true)), { "-d", "reactive-rainbow", "-a", "#b0c6ff", "-e" })
+	A.eq(select(2, mouse.change(lit({ reactive = false, lighting = "rainbow" }), "reactive", true)), { "-d", "reactive-rainbow", "-a", "#3366cc", "-e" })
 	A.eq(select(2, mouse.change(lit(), "reactive", "yes")), "invalid")
 end
 

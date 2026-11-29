@@ -1,18 +1,33 @@
 #!/usr/bin/env python3
 """Read the SteelSeries Aerox 5 Wireless battery level over /dev/hidraw.
 
-Drop-in replacement for `rivalcfg --battery-level` (same output line), built
-because rivalcfg talks to the dongle through libusb, which unbinds and rebinds
-the kernel HID driver on every call. That remove/add cycle makes every game and
-Steam Input re-scan input devices — a ~200 ms freeze on each poll. hidraw talks
-to the interface while the kernel driver stays bound, so nothing re-enumerates.
+Why this exists instead of `rivalcfg --battery-level`:
 
-Protocol (from rivalcfg's aerox5_wireless profile): send output report 0x92
-with the wireless flag (0x40) on USB interface 3; the reply's second byte holds
-bit 7 = charging and (value - 1) * 5 = percent.
+rivalcfg reaches the dongle through libusb. On every call, libusb detaches the
+kernel's HID driver from the dongle's settings interface (USB interface 3) and
+attaches it again. Linux reports that as the device being removed and added
+back. Proton and Steam Input re-scan every input device when one is added, and
+the game freezes for ~200 ms. Polling the battery with rivalcfg every two
+minutes caused a stutter every two minutes. The mouse's pointer interface is
+never touched, so the cursor keeps working while the game frame stalls.
 
-Exit codes: 0 ok, 1 mouse unreachable (asleep or switched off), 2 dongle not
-found. The bar widgets key their "asleep" / "no dongle" display off these.
+This script opens the dongle's existing /dev/hidraw node and leaves the kernel
+driver attached, so nothing is removed or added. Both ways take ~0.1 s.
+The plugin still uses rivalcfg to change settings, because that only happens
+when the user asks for it.
+
+Protocol, from rivalcfg's aerox5_wireless profile: write report ID 0 followed
+by 0xD2, which is the battery command 0x92 plus the wireless flag 0x40. The
+dongle replies with at least two bytes. The first echoes 0xD2. In the second,
+bit 7 means charging, and the other bits hold a value where (value - 1) * 5 is
+the percent.
+
+Output and exit codes, read by the plugin's lib/battery.luau:
+  0  a line like rivalcfg's, such as "Discharging [========= ] 95 %"
+  1  the mouse is asleep or switched off, with a message on stdout
+  2  the dongle isn't plugged in, with a message on stderr
+Any other failure, such as no permission to open the hidraw node, exits 1
+with a Python traceback on stderr. The plugin shows that as an error.
 """
 import glob
 import os
@@ -44,9 +59,9 @@ def decode(reply):
     (True, 40)
 
     Returns None when the mouse is unreachable. A real reply echoes the query
-    byte (0xd2); while the mouse is asleep or switched off the dongle answers
-    `40 ff` instead (captured 2026-09-20 — both states look identical). Levels
-    outside 0-100 are dropped too, as rivalcfg does.
+    byte, 0xd2. While the mouse is asleep or switched off, the dongle answers
+    `40 ff` instead, and the two states look the same (captured 2026-09-20).
+    Levels outside 0 to 100 return None too, as rivalcfg does.
 
     >>> decode(bytes([0x40, 0xff])) is None
     True
@@ -65,7 +80,7 @@ def decode(reply):
 
 
 def render(is_charging, level):
-    """Format exactly like rivalcfg so existing parsers keep working.
+    """Format the line exactly like rivalcfg, which lib/battery.luau parses.
 
     >>> render(False, 95)
     'Discharging [========= ] 95 %'
