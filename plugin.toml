@@ -10,7 +10,7 @@ plugin_api = 43
 author = "KingRecycle"
 license = "MIT"
 dependencies = ["python3", "rivalcfg"]
-tags = ["bar", "panel", "service", "hardware", "mouse", "battery"]
+tags = ["bar", "panel", "service", "hardware", "indicator"]
 icon = "mouse"
 description = "Battery level and hardware settings for the SteelSeries Aerox 5 Wireless mouse."
 
