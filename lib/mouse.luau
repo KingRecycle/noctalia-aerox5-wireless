@@ -191,40 +191,6 @@ local function fixedArg(dpi: string): string
 	return table.concat({ dpi, dpi, dpi, dpi, dpi }, ", ")
 end
 
--- Maps the old fields (rivalcfg's startup lighting, the rainbow effect flag
--- and a reactive color that could be "off") to a mode and the reactive
--- on/off. The rainbow flag held what the LEDs showed, so it wins.
--- zonesSet: a zone color was ever applied. Without one, the mouse still runs
--- rivalcfg's factory rainbow unless startup lighting was off or reactive.
--- Off stays off: the build that wrote these fields sent "-a off" with it.
-local function fromOldLighting(
-	defaultLighting: any,
-	rainbow: any,
-	reactiveColor: any,
-	zonesSet: boolean
-): (string?, boolean, string)
-	local c = M.normalizeColor(reactiveColor, true)
-	local hasFlash = c ~= nil and c ~= "off"
-	local lighting: string? = nil
-	if defaultLighting == "off" then
-		lighting = "off"
-	elseif rainbow == true then
-		lighting = "rainbow"
-	elseif not zonesSet and (defaultLighting == "rainbow" or defaultLighting == "reactive-rainbow") then
-		lighting = "rainbow"
-	elseif defaultLighting ~= nil or rainbow ~= nil then
-		lighting = "zones"
-	end
-	if not hasFlash then
-		return lighting, false, ""
-	end
-	return lighting, true, c :: string
-end
-
-local function anyZoneSet(s: Settings): boolean
-	return s.top_color ~= "" or s.middle_color ~= "" or s.bottom_color ~= ""
-end
-
 -- Which dropdown entry a color value matches: "off", a preset index, an
 -- index into themeHexes (the palette colors, lowercase #rrggbb), or "custom".
 -- Presets win over an equal theme color.
@@ -274,12 +240,9 @@ function M.fromStored(t: { [string]: any }): Settings
 	end
 	if oneOf(M.LIGHTING, t.lighting) then
 		s.lighting = t.lighting
-		s.reactive = t.reactive == true
-		s.reactive_color = M.normalizeColor(t.reactive_color, false) or ""
-	else
-		local lighting, reactive, reactiveColor = fromOldLighting(t.default_lighting, t.rainbow, t.reactive_color, anyZoneSet(s))
-		s.lighting, s.reactive, s.reactive_color = lighting or s.lighting, reactive, reactiveColor
 	end
+	s.reactive = t.reactive == true
+	s.reactive_color = M.normalizeColor(t.reactive_color, false) or ""
 	return s
 end
 
