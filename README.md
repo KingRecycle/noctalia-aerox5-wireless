@@ -52,7 +52,7 @@ Open them with the gear button in the panel.
 
 ## Notes
 
-- The controls gray out while the mouse is asleep or the dongle is unplugged. Move the mouse and they come back within 10 seconds.
+- The controls gray out while the mouse is asleep or the dongle is unplugged. Move the mouse and they come back within ~10 seconds.
 - The mouse can't report its settings, so the panel shows what the plugin last sent.
 - DPI presets are grayed out while a fixed DPI is set.
 - The color list includes colors from your Noctalia theme. They're copied when you pick them and don't change with your theme later.

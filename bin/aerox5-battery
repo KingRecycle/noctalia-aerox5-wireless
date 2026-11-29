@@ -7,12 +7,12 @@ rivalcfg reaches the dongle through libusb. On every call, libusb detaches the
 kernel's HID driver from the dongle's settings interface (USB interface 3) and
 attaches it again. Linux reports that as the device being removed and added
 back. Proton and Steam Input re-scan every input device when one is added, and
-the game freezes for about 200 ms. Polling the battery with rivalcfg every two
+the game freezes for ~200 ms. Polling the battery with rivalcfg every two
 minutes caused a stutter every two minutes. The mouse's pointer interface is
 never touched, so the cursor keeps working while the game frame stalls.
 
 This script opens the dongle's existing /dev/hidraw node and leaves the kernel
-driver attached, so nothing is removed or added. Both ways take about 0.1 s.
+driver attached, so nothing is removed or added. Both ways take ~0.1 s.
 The plugin still uses rivalcfg to change settings, because that only happens
 when the user asks for it.
 
