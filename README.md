@@ -77,7 +77,7 @@ After a `git pull` or a branch switch, turn the plugin off and on with `noctalia
 
 ## AI disclosure
 
-This plugin was 100% generated using Claude Code. I personally had no desire to learn a plugin system for a one-off plugin, so I let AI do it for me. I respect the opinion of those who would rather not use AI-generated code, so I'm disclosing this upfront so you can make your own informed choice to use the plugin or not.
+This plugin was created using AI. I respect the opinion of people who rather not use stuff created by AI, so I am disclosing this upfront so you can make an informed choice.
 
 ## License
 
